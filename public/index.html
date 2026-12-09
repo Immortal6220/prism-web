@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Prism" />
+  <meta name="theme-color" content="#05060A" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" id="appleTouchIcon" href="/icon.svg" />
+  <title>Prism</title>
+  <style>
+    :root {
+      --bg: #05060A;
+      --text: #F4F6FA;
+      --muted: #8C95A8;
+      --g5: #34D399;
+      --g4: #60A5FA;
+      --g3: #FBBF24;
+      --g2: #F87171;
+      --accent: #38BDF8;
+      --accent-rgb: 56, 189, 248;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      height: 100%;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Фоновое свечение */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .glow-1 {
+      position: absolute;
+      top: -110px;
+      left: -80px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.30) 0%, rgba(var(--accent-rgb), 0) 70%);
+      transition: background 0.4s ease;
+    }
+    .glow-2 {
+      position: absolute;
+      bottom: -100px;
+      right: -90px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.24) 0%, rgba(99, 102, 241, 0) 70%);
+    }
+
+    /* Основной каркас */
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-top: var(--safe-top);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 8px 20px;
+      flex-shrink: 0;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 16px calc(104px + var(--safe-bottom));
+    }
+    .content::-webkit-scrollbar { display: none; }
+
+    /* Лёгкая стеклянная карточка */
+    .glass {
+      background: linear-gradient(135deg, rgba(255,255,255,0.095), rgba(255,255,255,0.043), rgba(255,255,255,0.02));
+      border: 0.9px solid rgba(255,255,255,0.11);
+      border-radius: 22px;
+      transition: transform 0.11s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass.tinted {
+      background: linear-gradient(135deg, rgba(var(--accent-rgb),0.14), rgba(var(--accent-rgb),0.05), rgba(255,255,255,0.02));
+      border-color: rgba(var(--accent-rgb),0.32);
+    }
+    .glass.error {
+      background: linear-gradient(135deg, rgba(248,113,113,0.14), rgba(248,113,113,0.05));
+      border-color: rgba(248,113,113,0.45);
+      color: var(--g2);
+      padding: 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .tap:active { transform: scale(0.97); }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.11);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-pill.accent {
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: rgba(var(--accent-rgb), 0.48);
+      color: var(--accent);
+    }
+    .btn-primary {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #000;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:disabled {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .btn-danger {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 14px;
+      background: rgba(248,113,113,0.12);
+      border: 1px solid rgba(248,113,113,0.42);
+      color: var(--g2);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Нижний парящий док */
+    .dock-wrap {
+      position: fixed;
+      left: 20px;
+      right: 20px;
+      bottom: calc(14px + var(--safe-bottom));
+      z-index: 20;
+    }
+    .dock {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px;
+      height: 66px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05));
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    }
+    .dock-indicator {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 3);
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(var(--accent-rgb),0.24), rgba(var(--accent-rgb),0.10));
+      border: 1px solid rgba(var(--accent-rgb),0.45);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .dock-item {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .dock-item.active { color: #fff; font-weight: 700; }
+    .dock-item.active svg { color: var(--accent); transform: scale(1.08); }
+    .dock-item svg { width: 20px; height: 20px; transition: transform 0.2s ease; }
+
+    /* Расписание */
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .week-title {
+      flex: 1;
+      text-align: center;
+      cursor: pointer;
+    }
+    .week-title .range { font-size: 15px; font-weight: 700; }
+    .week-title .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .week-title .sub.link { color: var(--accent); }
+
+    .days-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .day-pill {
+      padding: 10px 0;
+      border-radius: 18px;
+      text-align: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .day-pill.today { border-color: rgba(var(--accent-rgb), 0.38); }
+    .day-pill.active {
+      background: rgba(var(--accent-rgb), 0.20);
+      border-color: rgba(var(--accent-rgb), 0.65);
+    }
+    .day-pill .dow { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .day-pill.active .dow { color: #fff; }
+    .day-pill .num { font-size: 16px; font-weight: 800; margin-top: 4px; }
+
+    .lesson-card {
+      padding: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .lesson-time { width: 46px; flex-shrink: 0; }
+    .lesson-time .start { font-size: 13.5px; font-weight: 700; color: var(--accent); }
+    .lesson-time .end { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .lesson-body { flex: 1; min-width: 0; }
+    .lesson-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .lesson-subj { font-size: 15.5px; font-weight: 700; }
+    .lesson-room { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .lesson-hw { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.38; white-space: pre-line; word-break: break-word; }
+
+    /* Оценки */
+    .gpa-card {
+      padding: 18px 20px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .gpa-val { font-size: 40px; font-weight: 800; line-height: 1.05; margin-top: 4px; }
+    .periods-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      margin-bottom: 12px;
+    }
+    .periods-row::-webkit-scrollbar { display: none; }
+    .period-pill {
+      padding: 9px 14px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--muted);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.10);
+      cursor: pointer;
+    }
+    .period-pill.active {
+      color: #fff;
+      background: rgba(var(--accent-rgb), 0.20);
+      border-color: rgba(var(--accent-rgb), 0.62);
+    }
+
+    .controls-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .seg-wrap {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: 16px;
+      height: 44px;
+    }
+    .seg-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      color: #fff;
+      background: rgba(var(--accent-rgb), 0.20);
+      border: 1px solid rgba(var(--accent-rgb), 0.48);
+    }
+    .sort-btn {
+      padding: 0 13px;
+      height: 44px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .subj-card { padding: 16px; margin-bottom: 10px; cursor: pointer; }
+    .subj-head { display: flex; align-items: center; gap: 8px; }
+    .subj-name { flex: 1; font-size: 16px; font-weight: 700; }
+    .subj-avg { font-size: 17px; font-weight: 800; }
+    .final-badge {
+      padding: 3px 8px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+    .marks-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .mark-chip {
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mark-chip .w { font-size: 10px; opacity: 0.78; margin-left: 1px; }
+
+    .recent-card {
+      padding: 12px 14px;
+      border-radius: 18px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .mark-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Профиль */
+    .prof-card { padding: 18px; margin-bottom: 12px; }
+    .label-muted { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .accents-row { display: flex; justify-content: space-between; margin-top: 14px; }
+    .accent-item { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+    .accent-dot {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .accent-dot.active { border-color: #fff; }
+    .thresh-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+    .thresh-btn {
+      padding: 10px 0;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      cursor: pointer;
+    }
+    .thresh-btn.active {
+      background: rgba(var(--accent-rgb), 0.20);
+      border-color: rgba(var(--accent-rgb), 0.62);
+    }
+
+    /* Шторки (Bottom Sheets) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.58);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 8px calc(8px + var(--safe-bottom));
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 30px;
+      padding: 14px 20px 26px;
+      background: linear-gradient(135deg, rgba(28,32,44,0.86), rgba(14,17,26,0.92));
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    }
+    .sheet.animate-in {
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(36px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.28);
+      margin: 0 auto 16px;
+    }
+
+    /* Калькулятор */
+    .calc-box {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.11);
+      margin-top: 12px;
+    }
+    .calc-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .calc-add {
+      padding: 11px 0;
+      border-radius: 14px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      border: 1px solid;
+      cursor: pointer;
+    }
+    .w-pill {
+      padding: 5px 11px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.10);
+      cursor: pointer;
+    }
+    .w-pill.active {
+      background: rgba(var(--accent-rgb), 0.20);
+      border-color: rgba(var(--accent-rgb), 0.62);
+    }
+
+    /* Шаги входа */
+    .step-card {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.10);
+      margin-bottom: 10px;
+    }
+    .step-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(var(--accent-rgb), 0.2);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Инпуты и тост */
+    textarea.key-input {
+      width: 100%;
+      min-height: 62px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text);
+      padding: 11px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(92px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #161A24;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.14);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .spin {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(var(--accent-rgb), 0.25);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: sp 0.7s linear infinite;
+    }
+    .spin.dark {
+      border-color: rgba(0, 0, 0, 0.22);
+      border-top-color: #000;
+    }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    .center-empty {
+      padding: 28px 20px;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient">
+    <div class="glow-1"></div>
+    <div class="glow-2"></div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <h1 id="pageTitle">Уроки</h1>
+      <div id="topAction"></div>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+
+  <div class="dock-wrap">
+    <nav class="dock">
+      <div class="dock-indicator" id="dockIndicator"></div>
+      <div class="dock-item active" data-tab="0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Уроки</span>
+      </div>
+      <div class="dock-item" data-tab="1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        <span>Оценки</span>
+      </div>
+      <div class="dock-item" data-tab="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Профиль</span>
+      </div>
+    </nav>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop">
+    <div class="sheet" id="sheetBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const ACCENTS = [
+    { name: 'Лёд', hex: '#38BDF8', rgb: '56, 189, 248' },
+    { name: 'Мята', hex: '#34D399', rgb: '52, 211, 153' },
+    { name: 'Неон', hex: '#A78BFA', rgb: '167, 139, 250' },
+    { name: 'Кварц', hex: '#F472B6', rgb: '244, 114, 182' },
+    { name: 'Хрусталь', hex: '#E2E8F0', rgb: '226, 232, 240' },
+  ];
+  const MONTHS_GEN = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  const DAY_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const DAY_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+
+  const state = {
+    tab: 0,
+    marksMode: 0,
+    sortMode: 0,
+    accentIndex: Number(localStorage.getItem('accent_index') || 0),
+    targetFive: Number(localStorage.getItem('target_five') || 4.50),
+    token: localStorage.getItem('aupd_token') || null,
+    studentId: localStorage.getItem('active_student') || null,
+    lastUpdated: localStorage.getItem('last_updated') || null,
+    subjects: [],
+    selectedPeriod: null,
+    loadingMarks: false,
+    marksError: null,
+    selectedDate: initialSchoolDate(),
+    scheduleCache: {},
+    loadingSchedule: false,
+    scheduleError: null,
+    pendingHashKey: null,
+  };
+
+  function generateAppleTouchIcon() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 180;
+      c.height = 180;
+      const ctx = c.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 180, 180);
+      bg.addColorStop(0, '#0F172A');
+      bg.addColorStop(1, '#05060A');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 180, 180);
+
+      const grd = ctx.createLinearGradient(40, 36, 140, 136);
+      grd.addColorStop(0, '#38BDF8');
+      grd.addColorStop(0.55, '#818CF8');
+      grd.addColorStop(1, '#34D399');
+
+      ctx.strokeStyle = grd;
+      ctx.lineWidth = 10;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(90, 36);
+      ctx.lineTo(140, 132);
+      ctx.lineTo(40, 132);
+      ctx.closePath();
+      ctx.stroke();
+
+      const link = document.getElementById('appleTouchIcon');
+      if (link) link.href = c.toDataURL('image/png');
+    } catch (_) {}
+  }
+
+  function initialSchoolDate() {
+    const d = new Date();
+    if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function isoDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function shortDate(iso) {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? `${p[2]}.${p[1]}` : (iso || '');
+  }
+
+  function weekdayIndex(d) {
+    return (d.getDay() + 6) % 7;
+  }
+
+  function mondayOf(d) {
+    const clean = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    clean.setDate(clean.getDate() - weekdayIndex(clean));
+    return clean;
+  }
+
+  function weekDaysFor(d) {
+    const mon = mondayOf(d);
+    return Array.from({ length: 6 }, (_, i) => {
+      const x = new Date(mon);
+      x.setDate(mon.getDate() + i);
+      return x;
+    });
+  }
+
+  function sameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  function isSelectedToday() {
+    return sameDay(state.selectedDate, initialSchoolDate());
+  }
+
+  function weekRangeLabel(d) {
+    const mon = mondayOf(d);
+    const sat = new Date(mon);
+    sat.setDate(mon.getDate() + 5);
+    if (mon.getMonth() === sat.getMonth()) {
+      return `${mon.getDate()} – ${sat.getDate()} ${MONTHS_GEN[mon.getMonth()]}`;
+    }
+    return `${mon.getDate()} ${MONTHS_GEN[mon.getMonth()]} – ${sat.getDate()} ${MONTHS_GEN[sat.getMonth()]}`;
+  }
+
+  function colorForMark(val) {
+    const v = parseInt(String(val).trim(), 10);
+    if (v === 5) return { hex: '#34D399', rgb: '52, 211, 153' };
+    if (v === 4) return { hex: '#60A5FA', rgb: '96, 165, 250' };
+    if (v === 3) return { hex: '#FBBF24', rgb: '251, 191, 36' };
+    if (!Number.isNaN(v) && v <= 2) return { hex: '#F87171', rgb: '248, 113, 113' };
+    return { hex: '#8C95A8', rgb: '140, 149, 168' };
+  }
+
+  function colorForAvg(avg) {
+    if (avg >= state.targetFive) return '#34D399';
+    if (avg >= 3.5) return '#60A5FA';
+    if (avg >= 2.5) return '#FBBF24';
+    if (avg > 0) return '#F87171';
+    return '#8C95A8';
+  }
+
+  function applyAccent(idx) {
+    state.accentIndex = Math.max(0, Math.min(ACCENTS.length - 1, idx));
+    localStorage.setItem('accent_index', String(state.accentIndex));
+    const a = ACCENTS[state.accentIndex];
+    document.documentElement.style.setProperty('--accent', a.hex);
+    document.documentElement.style.setProperty('--accent-rgb', a.rgb);
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  // ==================== API & ПАРСИНГ ====================
+  function apiHeaders() {
+    return {
+      'Accept': 'application/json, text/plain, */*',
+      'Authorization': `Bearer ${state.token}`,
+      'Profile-Id': state.studentId,
+      'Profile-Type': 'student',
+      'X-Mes-RoleId': '1',
+      'X-mes-subsystem': 'familyweb',
+    };
+  }
+
+  async function resolveStudentId(token) {
+    const resp = await fetch('/api/profile', {
+      headers: {
+        'Accept': 'application/json, text/plain, */*',
+        'Authorization': `Bearer ${token}`,
+        'X-Mes-RoleId': '1',
+        'X-mes-subsystem': 'familyweb',
+      },
+    });
+    if (resp.status === 401 || resp.status === 403) {
+      throw new Error('Токен устарел — войди в дневник заново');
+    }
+    if (!resp.ok) {
+      throw new Error(`Ошибка профиля (код ${resp.status})`);
+    }
+    const data = await resp.json();
+    const id =
+      data?.profile?.id ??
+      data?.children?.[0]?.id ??
+      data?.profile?.children?.[0]?.id ??
+      data?.id;
+    if (!id) {
+      throw new Error('Не удалось определить профиль ученика');
+    }
+    return String(id);
+  }
+
+  function mergeExtraMarks(baseObj, extraObj) {
+    const payload = baseObj?.payload;
+    const extraList = extraObj?.payload;
+    if (!Array.isArray(payload) || !Array.isArray(extraList) || !extraList.length) return baseObj;
+
+    const knownIds = new Set();
+    const byName = new Map();
+
+    for (const s of payload) {
+      if (!s || typeof s !== 'object') continue;
+      const name = String(s.subject_name || '').toLowerCase();
+      if (name) byName.set(name, s);
+      for (const p of (s.periods || [])) {
+        for (const m of (p.marks || [])) {
+          if (m?.id > 0) knownIds.add(Number(m.id));
+        }
+      }
+    }
+
+    for (const raw of extraList) {
+      if (!raw || typeof raw !== 'object') continue;
+      const id = Number(raw.id || 0);
+      if (id > 0 && knownIds.has(id)) continue;
+      const subjName = String(raw.subject_name || '');
+      if (!subjName) continue;
+
+      const markDate = String(raw.date || '');
+      const norm = {
+        id,
+        value: String(raw.value ?? ''),
+        weight: Number(raw.weight || 1),
+        date: markDate,
+        control_form_name: String(raw.control_form_name || ''),
+        comment: String(raw.comment || ''),
+        is_point: raw.is_point === true,
+        is_exam: raw.is_exam === true,
+      };
+
+      let subj = byName.get(subjName.toLowerCase());
+      if (!subj) {
+        subj = { subject_id: raw.subject_id || 0, subject_name: subjName, average: '0.00', periods: [] };
+        payload.push(subj);
+        byName.set(subjName.toLowerCase(), subj);
+      }
+      subj.periods = subj.periods || [];
+
+      let targetPeriod = subj.periods.find((p) => p.start_iso && p.end_iso && markDate >= p.start_iso && markDate <= p.end_iso);
+      if (!targetPeriod) {
+        targetPeriod = subj.periods.find((p) => p.title === 'Текущая четверть');
+        if (!targetPeriod) {
+          targetPeriod = { title: 'Текущая четверть', start_iso: '', end_iso: '', value: '0.00', marks: [] };
+          subj.periods.push(targetPeriod);
+        }
+      }
+      targetPeriod.marks = targetPeriod.marks || [];
+      targetPeriod.marks.push(norm);
+      targetPeriod.value = '0.00';
+      if (id > 0) knownIds.add(id);
+    }
+    return baseObj;
+  }
+
+  function parseSubjects(rawJson) {
+    const decoded = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+    const payload = Array.isArray(decoded?.payload) ? decoded.payload : [];
+    return payload.map((item) => {
+      const name = String(item.subject_name || 'Без названия');
+      const periods = (item.periods || []).map((p) => ({
+        title: String(p.title || 'Период'),
+        startIso: String(p.start_iso || ''),
+        endIso: String(p.end_iso || ''),
+        average: String(p.value || '0.00'),
+        fixedValue: p.fixed_value ? String(p.fixed_value).trim() : null,
+        marks: (p.marks || []).map((m) => ({
+          id: Number(m.id || 0),
+          value: String(m.value ?? ''),
+          weight: Number(m.weight || 1),
+          date: String(m.date || ''),
+          controlForm: String(m.control_form_name || ''),
+          comment: String(m.comment || ''),
+          subjectName: name,
+          isPoint: m.is_point === true,
+          isExam: m.is_exam === true,
+        })),
+      }));
+      return {
+        subjectId: Number(item.subject_id || 0),
+        subjectName: name,
+        average: String(item.average || '0.00'),
+        yearMark: item.year_mark ? String(item.year_mark).trim() : null,
+        periods,
+      };
+    });
+  }
+
+  function calcMarksAvg(marks, fallbackStr) {
+    let sum = 0, w = 0;
+    for (const m of marks) {
+      const v = parseInt(m.value.trim(), 10);
+      if (!Number.isNaN(v) && v >= 1 && v <= 5) {
+        sum += v * m.weight;
+        w += m.weight;
+      }
+    }
+    if (w > 0) return sum / w;
+    const fb = parseFloat(String(fallbackStr || '0').replace(',', '.'));
+    return fb > 0 ? fb : 0;
+  }
+
+  function marksForPeriod(subj, periodTitle) {
+    if (!periodTitle || periodTitle === 'Все') return subj.periods.flatMap((p) => p.marks);
+    const p = subj.periods.find((x) => x.title === periodTitle);
+    return p ? p.marks : [];
+  }
+
+  function averageForPeriod(subj, periodTitle) {
+    if (!periodTitle || periodTitle === 'Все') {
+      return calcMarksAvg(subj.periods.flatMap((p) => p.marks), subj.average);
+    }
+    const p = subj.periods.find((x) => x.title === periodTitle);
+    return p ? calcMarksAvg(p.marks, p.average) : 0;
+  }
+
+  function fixedMarkForPeriod(subj, periodTitle) {
+    if (!periodTitle || periodTitle === 'Все') return subj.yearMark || null;
+    const p = subj.periods.find((x) => x.title === periodTitle);
+    return p?.fixedValue || null;
+  }
+
+  function getVisibleSubjects() {
+    const list = state.subjects.filter((s) =>
+      marksForPeriod(s, state.selectedPeriod).length > 0 ||
+      averageForPeriod(s, state.selectedPeriod) > 0
+    );
+    if (state.sortMode === 0) {
+      list.sort((a, b) => a.subjectName.localeCompare(b.subjectName, 'ru'));
+    } else if (state.sortMode === 1) {
+      list.sort((a, b) => averageForPeriod(b, state.selectedPeriod) - averageForPeriod(a, state.selectedPeriod));
+    } else {
+      list.sort((a, b) => averageForPeriod(a, state.selectedPeriod) - averageForPeriod(b, state.selectedPeriod));
+    }
+    return list;
+  }
+
+  function availablePeriods() {
+    const list = [];
+    for (const s of state.subjects) {
+      for (const p of s.periods) {
+        if (p.title && !list.includes(p.title)) list.push(p.title);
+      }
+    }
+    if (list.length > 1) list.push('Все');
+    return list;
+  }
+
+  function syncSelectedPeriod() {
+    const periods = availablePeriods();
+    if (!periods.length) { state.selectedPeriod = null; return; }
+    if (state.selectedPeriod && periods.includes(state.selectedPeriod)) return;
+    const todayIso = isoDate(new Date());
+    for (const s of state.subjects) {
+      for (const p of s.periods) {
+        if (p.startIso && p.endIso && todayIso >= p.startIso && todayIso <= p.endIso) {
+          state.selectedPeriod = p.title;
+          return;
+        }
+      }
+    }
+    const real = periods.filter((p) => p !== 'Все');
+    state.selectedPeriod = real.length ? real[real.length - 1] : periods[0];
+  }
+
+  async function refreshMarks() {
+    if (!state.token || !state.studentId) return;
+    state.loadingMarks = true;
+    state.marksError = null;
+    render();
+    try {
+      const resp = await fetch(`/api/subject_marks?student_id=${encodeURIComponent(state.studentId)}&with_final_marks=true`, { headers: apiHeaders() });
+      if (resp.status === 401 || resp.status === 403) throw new Error('Сессия истекла — обнови вход во вкладке «Профиль».');
+      if (!resp.ok) throw new Error(`Сервер вернул код ${resp.status}`);
+      let data = await resp.json();
+
+      try {
+        const now = new Date();
+        const startYear = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+        const fromIso = `${startYear}-09-01`;
+        const toIso = isoDate(now);
+        const mResp = await fetch(`/api/marks?student_id=${encodeURIComponent(state.studentId)}&from=${fromIso}&to=${toIso}`, { headers: apiHeaders() });
+        if (mResp.ok) data = mergeExtraMarks(data, await mResp.json());
+      } catch (_) {}
+
+      const rawStr = JSON.stringify(data);
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      localStorage.setItem('cached_marks_json', rawStr);
+      localStorage.setItem('last_updated', timeStr);
+      state.subjects = parseSubjects(data);
+      state.lastUpdated = timeStr;
+      syncSelectedPeriod();
+    } catch (e) {
+      state.marksError = e.message || 'Ошибка загрузки оценок';
+    } finally {
+      state.loadingMarks = false;
+      render();
+    }
+  }
+
+  function pruneScheduleCache() {
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith('schedule_')).sort();
+    if (keys.length > 30) {
+      keys.slice(0, keys.length - 30).forEach((k) => localStorage.removeItem(k));
+    }
+  }
+
+  async function loadScheduleForDate(date) {
+    if (!state.token || !state.studentId) return;
+    const dayIso = isoDate(date);
+    if (!state.scheduleCache[dayIso]) {
+      try {
+        const c = localStorage.getItem('schedule_' + dayIso);
+        if (c) state.scheduleCache[dayIso] = JSON.parse(c);
+      } catch (_) {}
+    }
+    state.loadingSchedule = true;
+    state.scheduleError = null;
+    render();
+
+    try {
+      const [schedResp, hwResp] = await Promise.all([
+        fetch(`/api/schedule?student_id=${encodeURIComponent(state.studentId)}&date=${dayIso}`, { headers: apiHeaders() }),
+        fetch(`/api/homeworks?from=${dayIso}&to=${dayIso}&student_id=${encodeURIComponent(state.studentId)}`, { headers: apiHeaders() }).catch(() => null),
+      ]);
+
+      if (schedResp.status === 401 || schedResp.status === 403) {
+        throw new Error('Сессия истекла — обнови вход во вкладке «Профиль».');
+      }
+      if (!schedResp.ok) throw new Error(`Расписание недоступно (код ${schedResp.status})`);
+
+      const hwBySubj = new Map();
+      if (hwResp && hwResp.ok) {
+        try {
+          const hwJson = await hwResp.json();
+          for (const item of (hwJson?.payload || [])) {
+            const subj = String(item.subject_name || '').toLowerCase();
+            const txt = String(item.homework || item.description || '').trim();
+            if (subj && txt) {
+              if (!hwBySubj.has(subj)) hwBySubj.set(subj, []);
+              hwBySubj.get(subj).push(txt);
+            }
+          }
+        } catch (_) {}
+      }
+
+      const schedJson = await schedResp.json();
+      const activities = schedJson?.activities || schedJson?.payload || [];
+      const lessons = [];
+      let autoNum = 1;
+
+      for (const raw of activities) {
+        if (!raw || typeof raw !== 'object') continue;
+        const type = String(raw.type || '').toUpperCase();
+        if (type && type !== 'LESSON') continue;
+        const lm = (raw.lesson && typeof raw.lesson === 'object') ? raw.lesson : raw;
+        const subjectName = String(lm.subject_name || raw.subject_name || raw.info || 'Урок');
+        const startTime = String(raw.begin_time || lm.begin_time || '');
+        const endTime = String(raw.end_time || lm.end_time || '');
+        const room = String(raw.room_number || lm.room_number || '');
+        const marks = (lm.marks || []).filter((m) => m && m.value != null).map((m) => String(m.value));
+        let hw = String(lm.homework || '').trim();
+        if (!hw && hwBySubj.has(subjectName.toLowerCase())) {
+          hw = hwBySubj.get(subjectName.toLowerCase()).join('\n');
+        }
+        lessons.push({ number: autoNum++, startTime, endTime, subjectName, room, homework: hw, marks });
+      }
+
+      state.scheduleCache[dayIso] = lessons;
+      localStorage.setItem('schedule_' + dayIso, JSON.stringify(lessons));
+      pruneScheduleCache();
+      if (isoDate(state.selectedDate) === dayIso) state.scheduleError = null;
+    } catch (e) {
+      if (isoDate(state.selectedDate) === dayIso) state.scheduleError = e.message || 'Ошибка загрузки расписания';
+    } finally {
+      if (isoDate(state.selectedDate) === dayIso) state.loadingSchedule = false;
+      render();
+    }
+  }
+
+  // ==================== УПРОЩЁННАЯ АВТОРИЗАЦИЯ ====================
+  function extractAuthInput(raw) {
+    const clean = String(raw || '').trim();
+    if (!clean) return null;
+
+    // 1. Формат token|studentId
+    if (clean.includes('|')) {
+      const [t, s] = clean.split('|').map((x) => x.trim());
+      if (t) return { token: t, studentId: s || null };
+    }
+
+    // 2. Ссылка с #token=...&student=...
+    if (clean.includes('token=')) {
+      const hashPart = clean.includes('#') ? clean.split('#')[1] : clean.split('?')[1] || clean;
+      const p = new URLSearchParams(hashPart);
+      const t = p.get('token');
+      const s = p.get('student');
+      if (t) return { token: t.trim(), studentId: s ? s.trim() : null };
+    }
+
+    // 3. Строка document.cookie (aupd_token=...; active_student=...)
+    const cookieToken = (clean.match(/(?:^|;\s*)aupd_token=([^;\s]+)/) || [])[1];
+    if (cookieToken) {
+      const cookieStudent = (clean.match(/(?:^|;\s*)active_student=([^;\s]+)/) || [])[1];
+      return { token: decodeURIComponent(cookieToken), studentId: cookieStudent ? decodeURIComponent(cookieStudent) : null };
+    }
+
+    // 4. Голый JWT-токен (eyJ...)
+    const jwtMatch = clean.match(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/);
+    if (jwtMatch) {
+      return { token: jwtMatch[0], studentId: null };
+    }
+
+    return null;
+  }
+
+  async function applyLoginKey(raw, triggerBtn = null) {
+    const parsed = extractAuthInput(raw);
+    if (!parsed || !parsed.token) {
+      showToast('Не найден токен входа');
+      return false;
+    }
+
+    const origHtml = triggerBtn ? triggerBtn.innerHTML : null;
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.innerHTML = `<div class="spin dark"></div><span>Подключаем…</span>`;
+    }
+
+    try {
+      const studentId = parsed.studentId || (await resolveStudentId(parsed.token));
+      state.token = parsed.token;
+      state.studentId = studentId;
+      localStorage.setItem('aupd_token', state.token);
+      localStorage.setItem('active_student', state.studentId);
+      state.marksError = null;
+      state.scheduleError = null;
+      closeSheet();
+      showToast('Вход выполнен');
+      render();
+      refreshMarks();
+      loadScheduleForDate(state.selectedDate);
+      return true;
+    } catch (e) {
+      showToast(e.message || 'Ошибка входа');
+      return false;
+    } finally {
+      if (triggerBtn && origHtml !== null) {
+        triggerBtn.disabled = false;
+        triggerBtn.innerHTML = origHtml;
+      }
+    }
+  }
+
+  function logout() {
+    ['aupd_token', 'active_student', 'cached_marks_json', 'last_updated'].forEach((k) => localStorage.removeItem(k));
+    Object.keys(localStorage).filter((k) => k.startsWith('schedule_')).forEach((k) => localStorage.removeItem(k));
+    state.token = null;
+    state.studentId = null;
+    state.subjects = [];
+    state.selectedPeriod = null;
+    state.scheduleCache = {};
+    state.lastUpdated = null;
+    state.marksError = null;
+    state.scheduleError = null;
+    render();
+    showToast('Вы вышли из аккаунта');
+  }
+
+  async function checkUrlHash() {
+    if (!location.hash || !location.hash.includes('token=')) return;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const t = params.get('token');
+    const s = params.get('student');
+    history.replaceState(null, '', location.pathname);
+    if (t) {
+      const combined = s ? `${t}|${s}` : t;
+      state.pendingHashKey = combined;
+      const ok = await applyLoginKey(combined);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      if (ok && !isStandalone) {
+        setTimeout(() => openHashCopySheet(state.token), 300);
+      }
+    }
+  }
+
+  function openHashCopySheet(tokenStr) {
+    openSheet(`
+      <div class="handle"></div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:8px;">Готово!</div>
+      <div style="font-size:13.5px;color:var(--muted);line-height:1.4;margin-bottom:16px;">
+        Если ты открываешь Prism с экрана «Домой», скопируй ключ и нажми «Вставить и войти» внутри приложения.
+      </div>
+      <button class="btn-primary tap" id="copyPendingKeyBtn">Скопировать ключ</button>
+    `);
+    document.getElementById('copyPendingKeyBtn').onclick = () => {
+      navigator.clipboard?.writeText(tokenStr).then(() => {
+        showToast('Ключ скопирован');
+        closeSheet();
+      });
+    };
+  }
+
+  function openLoginSheet() {
+    const bookmarklet = `javascript:(()=>{const g=n=>(document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'))||[])[1]||'';const t=g('aupd_token'),s=g('active_student');if(!t)return alert('Сначала войди в дневник');location.href='${location.origin}/#token='+encodeURIComponent(t)+(s?'&student='+encodeURIComponent(s):'');})();`;
+
+    openSheet(`
+      <div class="handle"></div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:12px;">Вход в «Мою школу»</div>
+
+      <div class="step-card">
+        <div class="step-title"><span class="step-num">1</span>Открой официальный дневник</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.38;margin-bottom:10px;">
+          Авторизуйся через Госуслуги на сайте <b>dnevnik.edurb.ru</b>.
+        </div>
+        <button class="btn-pill accent tap" id="openDiaryBtn" style="width:100%;justify-content:center;height:40px;">Открыть dnevnik.edurb.ru ↗</button>
+      </div>
+
+      <div class="step-card">
+        <div class="step-title"><span class="step-num">2</span>Вернись в Prism в 1 тап</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.38;margin-bottom:10px;">
+          Нажми в Safari закладку <b>«В Prism»</b> — она сама перенесёт сессию сюда без ввода ID.
+        </div>
+        <button class="btn-pill tap" id="copyBmBtn" style="width:100%;justify-content:center;height:38px;font-size:12.5px;">Скопировать скрипт для закладки</button>
+      </div>
+
+      <button class="btn-primary tap" id="pasteKeyBtn" style="margin-top:4px;">Вставить из буфера и войти</button>
+
+      <details style="margin-top:12px;">
+        <summary style="font-size:12.5px;color:var(--muted);cursor:pointer;text-align:center;">Вставить токен вручную</summary>
+        <div style="margin-top:10px;">
+          <textarea class="key-input" id="manualKeyInput" placeholder="Вставь токен, куку или строку входа"></textarea>
+          <button class="btn-pill accent tap" id="applyManualBtn" style="width:100%;justify-content:center;height:40px;margin-top:8px;">Войти</button>
+        </div>
+      </details>
+    `);
+
+    document.getElementById('openDiaryBtn').onclick = () => {
+      window.open('https://dnevnik.edurb.ru', '_blank', 'noopener');
+    };
+    document.getElementById('copyBmBtn').onclick = () => {
+      navigator.clipboard?.writeText(bookmarklet).then(() => showToast('Закладка скопирована'));
+    };
+    const pasteBtn = document.getElementById('pasteKeyBtn');
+    pasteBtn.onclick = async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        await applyLoginKey(txt, pasteBtn);
+      } catch (_) {
+        showToast('Открой «Вставить токен вручную» ниже');
+      }
+    };
+    const manualBtn = document.getElementById('applyManualBtn');
+    manualBtn.onclick = () => {
+      applyLoginKey(document.getElementById('manualKeyInput').value, manualBtn);
+    };
+  }
+
+  // ==================== ШТОРКИ ====================
+  const sheetBackdrop = document.getElementById('sheetBackdrop');
+  const sheetBody = document.getElementById('sheetBody');
+  function openSheet(html) {
+    const wasOpen = sheetBackdrop.classList.contains('open');
+    sheetBody.innerHTML = html;
+    if (!wasOpen) {
+      sheetBody.classList.remove('animate-in');
+      void sheetBody.offsetWidth;
+      sheetBody.classList.add('animate-in');
+      sheetBackdrop.classList.add('open');
+    }
+  }
+  function closeSheet() {
+    sheetBackdrop.classList.remove('open');
+  }
+  sheetBackdrop.addEventListener('click', (e) => {
+    if (e.target === sheetBackdrop) closeSheet();
+  });
+
+  function showMarkDetail(mark) {
+    const col = colorForMark(mark.value);
+    openSheet(`
+      <div class="handle"></div>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="width:52px;height:52px;border-radius:16px;background:rgba(${col.rgb},0.16);border:1px solid rgba(${col.rgb},0.48);color:${col.hex};display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;" class="tabular">${esc(mark.value)}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:17px;font-weight:700;">${esc(mark.subjectName)}</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:3px;">${shortDate(mark.date)} &nbsp;•&nbsp; вес ×${mark.weight}</div>
+        </div>
+      </div>
+      ${(mark.isExam || mark.isPoint) ? `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          ${mark.isExam ? `<span style="padding:4px 10px;border-radius:10px;background:rgba(var(--accent-rgb),0.15);border:1px solid rgba(var(--accent-rgb),0.45);color:var(--accent);font-size:12px;font-weight:700;">Экзамен</span>` : ''}
+          ${mark.isPoint ? `<span style="padding:4px 10px;border-radius:10px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);color:#FBBF24;font-size:12px;font-weight:700;">Контрольная точка</span>` : ''}
+        </div>
+      ` : ''}
+      ${mark.controlForm ? `<div style="margin-top:16px;font-size:14.5px;">${esc(mark.controlForm)}</div>` : ''}
+      ${mark.comment ? `<div style="margin-top:8px;font-size:13.5px;color:var(--muted);">${esc(mark.comment)}</div>` : ''}
+    `);
+  }
+
+  function openSubjectSheet(subj) {
+    let pIdx = subj.periods.findIndex((p) => p.title === state.selectedPeriod);
+    if (pIdx < 0) pIdx = Math.max(0, subj.periods.length - 1);
+    let simWeight = 1;
+    let simulated = [];
+
+    function renderSheet() {
+      const period = subj.periods[pIdx] || null;
+      const marks = period ? period.marks : [];
+      const sorted = [...marks].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+      let realSum = 0, realW = 0;
+      for (const m of marks) {
+        const v = parseInt(m.value.trim(), 10);
+        if (!Number.isNaN(v) && v >= 1 && v <= 5) { realSum += v * m.weight; realW += m.weight; }
+      }
+      let simSum = realSum, simW = realW;
+      for (const s of simulated) { simSum += s.val * s.w; simW += s.w; }
+
+      const baseAvg = realW > 0 ? realSum / realW : 0;
+      const newAvg = simW > 0 ? simSum / simW : 0;
+      const delta = newAvg - baseAvg;
+
+      let fivesNeeded = 0;
+      if (simW === 0) fivesNeeded = 1;
+      else if (newAvg < state.targetFive && state.targetFive < 5) {
+        const raw = (state.targetFive * simW - simSum) / (5 - state.targetFive);
+        fivesNeeded = raw > 1e-9 ? Math.ceil(raw - 1e-9) : 0;
+      }
+
+      const pFixed = period?.fixedValue;
+      const yMark = subj.yearMark;
+
+      openSheet(`
+        <div class="handle"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:21px;font-weight:800;flex:1;">${esc(subj.subjectName)}</div>
+          ${pFixed ? (() => { const c = colorForMark(pFixed); return `<span class="final-badge" style="color:${c.hex};background:rgba(${c.rgb},0.15);border-color:rgba(${c.rgb},0.48);">Итог ${esc(pFixed)}</span>`; })() : ''}
+          ${yMark ? (() => { const c = colorForMark(yMark); return `<span class="final-badge" style="color:${c.hex};background:rgba(${c.rgb},0.15);border-color:rgba(${c.rgb},0.48);">Год ${esc(yMark)}</span>`; })() : ''}
+        </div>
+        ${subj.periods.length > 1 ? `
+          <div class="periods-row" style="margin-top:12px;margin-bottom:4px;">
+            ${subj.periods.map((p, i) => `<div class="period-pill tap ${i === pIdx ? 'active' : ''}" data-sp="${i}">${esc(p.title)}</div>`).join('')}
+          </div>
+        ` : ''}
+        <div class="calc-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="label-muted">Калькулятор балла</span>
+            ${simulated.length ? `<span id="calcReset" style="color:var(--accent);font-size:12.5px;font-weight:700;cursor:pointer;">Сбросить</span>` : ''}
+          </div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px;">
+            <div class="tabular" style="font-size:36px;font-weight:800;color:${colorForAvg(newAvg)};">${newAvg > 0 ? newAvg.toFixed(2) : '—'}</div>
+            ${simulated.length ? `<div class="tabular" style="font-size:15px;font-weight:700;color:${delta >= 0 ? '#34D399' : '#F87171'};">${delta >= 0 ? '+' : ''}${delta.toFixed(2)}</div>` : ''}
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-top:2px;">
+            ${simW === 0 ? `Оценок пока нет — до ${state.targetFive.toFixed(2)} нужна 1 пятёрка` : (newAvg >= state.targetFive ? `Порог ${state.targetFive.toFixed(2)} достигнут` : `До ${state.targetFive.toFixed(2)} нужно пятёрок: ${fivesNeeded}`)}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:14px;">
+            <span style="font-size:12.5px;color:var(--muted);margin-right:2px;">Вес:</span>
+            ${[1,2,3].map((w) => `<div class="w-pill tap ${simWeight === w ? 'active' : ''}" data-w="${w}">×${w}</div>`).join('')}
+          </div>
+          <div class="calc-btns">
+            ${[5,4,3,2].map((v) => {
+              const c = colorForMark(v);
+              return `<div class="calc-add tap" data-add="${v}" style="color:${c.hex};background:rgba(${c.rgb},0.13);border-color:rgba(${c.rgb},0.38);">+${v}</div>`;
+            }).join('')}
+          </div>
+          ${simulated.length ? `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
+              ${simulated.map((s, i) => `<div class="tap" data-rm="${i}" style="padding:5px 10px;border-radius:10px;background:rgba(var(--accent-rgb),0.16);color:var(--accent);font-size:12.5px;font-weight:700;cursor:pointer;">${s.val}${s.w > 1 ? '×'+s.w : ''} ✕</div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="label-muted" style="margin:18px 0 10px;">Оценки (${sorted.length})</div>
+        ${!sorted.length ? `<div style="color:var(--muted);font-size:13.5px;">В этом периоде оценок пока нет.</div>` : sorted.map((m) => {
+          const c = colorForMark(m.value);
+          const flags = [m.isExam ? 'экзамен' : '', m.isPoint ? 'точка' : ''].filter(Boolean).join(', ');
+          return `
+            <div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:rgba(255,255,255,0.05);margin-bottom:8px;${m.isExam ? `border:1px solid rgba(${c.rgb},0.4);` : ''}">
+              <div class="mark-box tabular" style="width:38px;height:38px;font-size:16px;background:rgba(${c.rgb},0.14);color:${c.hex};">${esc(m.value)}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:14px;font-weight:600;">${esc(m.controlForm || 'Оценка за урок')}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">${shortDate(m.date)} • вес ×${m.weight}${flags ? ' • ' + flags : ''}</div>
+                ${m.comment ? `<div style="font-size:12.5px;margin-top:4px;">${esc(m.comment)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `);
+
+      sheetBody.querySelectorAll('[data-sp]').forEach((el) => el.onclick = () => { pIdx = Number(el.dataset.sp); simulated = []; renderSheet(); });
+      sheetBody.querySelectorAll('[data-w]').forEach((el) => el.onclick = () => { simWeight = Number(el.dataset.w); renderSheet(); });
+      sheetBody.querySelectorAll('[data-add]').forEach((el) => el.onclick = () => { simulated.push({ val: Number(el.dataset.add), w: simWeight }); renderSheet(); });
+      sheetBody.querySelectorAll('[data-rm]').forEach((el) => el.onclick = () => { simulated.splice(Number(el.dataset.rm), 1); renderSheet(); });
+      const resetBtn = document.getElementById('calcReset');
+      if (resetBtn) resetBtn.onclick = () => { simulated = []; renderSheet(); };
+    }
+    renderSheet();
+  }
+
+  // ==================== НАВИГАЦИЯ ДАТ ====================
+  function selectDate(d) {
+    const clean = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    if (sameDay(clean, state.selectedDate)) return;
+    state.selectedDate = clean;
+    state.scheduleError = null;
+    render();
+    loadScheduleForDate(clean);
+  }
+  function shiftDay(delta) {
+    const next = new Date(state.selectedDate);
+    next.setDate(next.getDate() + delta);
+    if (next.getDay() === 0) next.setDate(next.getDate() + (delta > 0 ? 1 : -1));
+    selectDate(next);
+  }
+  function shiftWeek(weeks) {
+    const next = new Date(state.selectedDate);
+    next.setDate(next.getDate() + weeks * 7);
+    selectDate(next);
+  }
+
+  // ==================== РЕНДЕР ВКЛАДОК ====================
+  function renderConnectCard() {
+    return `
+      <div class="glass tinted" style="padding:20px;margin-bottom:14px;">
+        <div style="font-size:17px;font-weight:700;">Подключи «Мою школу»</div>
+        <div style="font-size:13.5px;color:var(--muted);line-height:1.38;margin:6px 0 16px;">
+          Оценки за все четверти и расписание сохранятся на телефоне и будут открываться без интернета.
+        </div>
+        <button class="btn-primary tap" data-open-login>Войти через дневник</button>
+      </div>
+    `;
+  }
+
+  function renderScheduleTab() {
+    const weekDays = weekDaysFor(state.selectedDate);
+    const dayIso = isoDate(state.selectedDate);
+    const lessons = state.scheduleCache[dayIso] || [];
+    const now = new Date();
+
+    let listHtml = '';
+    if (!state.token) {
+      listHtml = renderConnectCard();
+    } else if (state.scheduleError) {
+      listHtml = `<div class="glass error">${esc(state.scheduleError)}</div>`;
+    } else if (state.loadingSchedule && !lessons.length) {
+      listHtml = `<div style="display:flex;justify-content:center;padding-top:64px;"><div class="spin" style="width:28px;height:28px;border-width:3px;"></div></div>`;
+    } else if (!lessons.length) {
+      listHtml = `
+        <div class="glass center-empty">
+          <div style="font-size:26px;margin-bottom:8px;">☀️</div>
+          <div style="font-size:16px;font-weight:700;">Уроков нет</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">Свайпай вбок, чтобы полистать другие дни</div>
+        </div>
+      `;
+    } else {
+      listHtml = lessons.map((l) => `
+        <div class="glass lesson-card">
+          <div class="lesson-time tabular">
+            <div class="start">${esc(l.startTime || l.number)}</div>
+            ${l.endTime ? `<div class="end">${esc(l.endTime)}</div>` : ''}
+          </div>
+          <div class="lesson-body">
+            <div class="lesson-head">
+              <div class="lesson-subj">${esc(l.subjectName)}</div>
+              ${l.room ? `<div class="lesson-room">каб. ${esc(l.room)}</div>` : ''}
+            </div>
+            ${l.homework ? `<div class="lesson-hw">${esc(l.homework)}</div>` : ''}
+            ${l.marks.length ? `
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                ${l.marks.map((m) => {
+                  const c = colorForMark(m);
+                  return `<span style="padding:3px 9px;border-radius:8px;background:rgba(${c.rgb},0.14);color:${c.hex};font-size:12.5px;font-weight:800;">${esc(m)}</span>`;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    return `
+      <div class="week-nav">
+        <div class="glass icon-btn tap" id="prevWeek">‹</div>
+        <div class="week-title" id="jumpToday">
+          <div class="range">${weekRangeLabel(state.selectedDate)}</div>
+          <div class="sub ${isSelectedToday() ? '' : 'link'}">${isSelectedToday() ? DAY_FULL[weekdayIndex(state.selectedDate)] : 'Нажми, чтобы вернуться к сегодня'}</div>
+        </div>
+        <div class="glass icon-btn tap" id="nextWeek">›</div>
+      </div>
+      <div class="days-row" id="daysRow">
+        ${weekDays.map((d, i) => `
+          <div class="day-pill tap ${sameDay(d, state.selectedDate) ? 'active' : ''} ${sameDay(d, now) ? 'today' : ''}" data-day="${isoDate(d)}">
+            <div class="dow">${DAY_SHORT[i]}</div>
+            <div class="num tabular">${d.getDate()}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div id="lessonsSwipeZone" style="min-height:55vh;">${listHtml}</div>
+    `;
+  }
+
+  function renderMarksTab() {
+    if (!state.token) return renderConnectCard();
+
+    const activeSubjects = getVisibleSubjects();
+    const rated = activeSubjects.map((s) => averageForPeriod(s, state.selectedPeriod)).filter((v) => v > 0);
+    const overallGpa = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : 0;
+
+    const allMarks = state.subjects.flatMap((s) => marksForPeriod(s, state.selectedPeriod))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const periods = availablePeriods();
+    const isYear = !state.selectedPeriod || state.selectedPeriod === 'Все';
+
+    return `
+      ${state.marksError ? `<div class="glass error">${esc(state.marksError)}</div>` : ''}
+      <div class="glass tinted gpa-card">
+        <div>
+          <div style="font-size:13px;color:var(--muted);font-weight:500;">${esc(state.selectedPeriod || 'Средний балл')}</div>
+          <div class="gpa-val tabular" style="color:${colorForAvg(overallGpa)};">${overallGpa > 0 ? overallGpa.toFixed(2) : '—'}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="tabular" style="font-size:22px;font-weight:800;">${allMarks.length}</div>
+          <div style="font-size:12px;color:var(--muted);">оценок</div>
+        </div>
+      </div>
+
+      ${periods.length ? `
+        <div class="periods-row">
+          ${periods.map((p) => `<div class="period-pill tap ${p === state.selectedPeriod ? 'active' : ''}" data-period="${esc(p)}">${esc(p)}</div>`).join('')}
+        </div>
+      ` : ''}
+
+      <div class="controls-row">
+        <div class="glass seg-wrap">
+          <div class="seg-btn ${state.marksMode === 0 ? 'active' : ''}" data-mm="0">Предметы</div>
+          <div class="seg-btn ${state.marksMode === 1 ? 'active' : ''}" data-mm="1">Новые</div>
+        </div>
+        ${state.marksMode === 0 ? `
+          <div class="glass sort-btn tap" id="sortBtn">
+            <span style="color:var(--accent);">⇅</span>
+            <span>${state.sortMode === 0 ? 'А–Я' : (state.sortMode === 1 ? '5→2' : '2→5')}</span>
+          </div>
+        ` : ''}
+      </div>
+
+      ${state.loadingMarks && !state.subjects.length ? `<div style="display:flex;justify-content:center;padding-top:54px;"><div class="spin" style="width:28px;height:28px;border-width:3px;"></div></div>` : ''}
+
+      ${state.marksMode === 0 ? activeSubjects.map((s, idx) => {
+        const avg = averageForPeriod(s, state.selectedPeriod);
+        const marks = marksForPeriod(s, state.selectedPeriod);
+        const fm = fixedMarkForPeriod(s, state.selectedPeriod);
+        const fCol = fm ? colorForMark(fm) : null;
+        return `
+          <div class="glass subj-card tap" data-subj="${idx}">
+            <div class="subj-head">
+              <div class="subj-name">${esc(s.subjectName)}</div>
+              ${fm ? `<span class="final-badge" style="color:${fCol.hex};background:rgba(${fCol.rgb},0.14);border-color:rgba(${fCol.rgb},0.46);">${isYear ? 'Год' : 'Итог'} ${esc(fm)}</span>` : ''}
+              <div class="subj-avg tabular" style="color:${colorForAvg(avg)};">${avg > 0 ? avg.toFixed(2) : '—'}</div>
+            </div>
+            ${marks.length ? `
+              <div class="marks-wrap">
+                ${marks.map((m, mi) => {
+                  const c = colorForMark(m.value);
+                  return `<span class="mark-chip tabular" data-sm="${idx}:${mi}" style="color:${c.hex};background:rgba(${c.rgb},0.13);${m.isExam ? `border:1px solid rgba(${c.rgb},0.55);` : ''}">${esc(m.value)}${m.weight > 1 ? `<span class="w">×${m.weight}</span>` : ''}${m.isPoint ? `<span class="w">•</span>` : ''}</span>`;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('') : allMarks.map((m, i) => {
+        const c = colorForMark(m.value);
+        return `
+          <div class="glass recent-card tap" data-rmark="${i}">
+            <div class="mark-box tabular" style="background:rgba(${c.rgb},0.14);color:${c.hex};">${esc(m.value)}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.subjectName)}</div>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortDate(m.date)}${m.controlForm ? ' · ' + esc(m.controlForm) : ''}</div>
+            </div>
+            ${m.weight > 1 ? `<div style="font-size:12px;font-weight:700;color:var(--muted);">×${m.weight}</div>` : ''}
+          </div>
+        `;
+      }).join('')}
+    `;
+  }
+
+  function renderProfileTab() {
+    const thresholds = [4.50, 4.55, 4.60, 4.65];
+    return `
+      <div class="glass prof-card">
+        <div class="label-muted">Моя школа</div>
+        <div style="font-size:16px;font-weight:700;margin:6px 0 14px;">
+          ${state.token ? `Аккаунт подключён (ID ${esc(state.studentId)})` : 'Не подключено'}
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-primary tap" style="height:44px;" data-open-login>${state.token ? 'Обновить вход' : 'Войти в МШ'}</button>
+          ${state.token ? `<button class="btn-danger tap" id="logoutBtn">Выйти</button>` : ''}
+        </div>
+      </div>
+
+      <div class="glass prof-card">
+        <div class="label-muted">Цвет свечения</div>
+        <div class="accents-row">
+          ${ACCENTS.map((a, i) => `
+            <div class="accent-item tap" data-acc="${i}">
+              <div class="accent-dot ${i === state.accentIndex ? 'active' : ''}" style="background:${a.hex};${i === state.accentIndex ? `box-shadow:0 0 14px rgba(${a.rgb},0.55);` : ''}">
+                ${i === state.accentIndex ? `<span style="color:#000;font-weight:900;font-size:15px;">✓</span>` : ''}
+              </div>
+              <span style="font-size:11.5px;color:${i === state.accentIndex ? '#fff' : 'var(--muted)'};">${a.name}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="glass prof-card">
+        <div class="label-muted">Порог для пятёрки</div>
+        <div class="thresh-row">
+          ${thresholds.map((t) => `
+            <div class="thresh-btn tabular tap ${Math.abs(state.targetFive - t) < 0.001 ? 'active' : ''}" data-th="${t}">${t.toFixed(2)}</div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="glass tap" id="copyAuthor" style="padding:14px 18px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <div>
+          <div style="font-size:14px;font-weight:700;">by Immortal</div>
+          <div style="font-size:12.5px;font-weight:600;color:var(--accent);margin-top:2px;">telegram @krevlo</div>
+        </div>
+        <span style="color:var(--muted);font-size:16px;">❐</span>
+      </div>
+    `;
+  }
+
+  function render() {
+    const titles = ['Уроки', 'Оценки', 'Профиль'];
+    document.getElementById('pageTitle').textContent = titles[state.tab];
+    document.getElementById('dockIndicator').style.transform = `translateX(${state.tab * 100}%)`;
+    document.querySelectorAll('.dock-item').forEach((el) => {
+      el.classList.toggle('active', Number(el.dataset.tab) === state.tab);
+    });
+
+    const syncing = state.loadingMarks || state.loadingSchedule;
+    const topAction = document.getElementById('topAction');
+    if (!state.token) {
+      topAction.innerHTML = `<button class="btn-pill accent tap" data-open-login>Войти</button>`;
+    } else {
+      topAction.innerHTML = `
+        <button class="btn-pill tap" id="syncBtn">
+          ${syncing ? `<div class="spin"></div>` : `<span style="color:var(--accent);font-size:15px;">↻</span>`}
+          ${state.lastUpdated ? `<span class="tabular" style="color:var(--muted);font-size:12px;">${esc(state.lastUpdated)}</span>` : ''}
+        </button>
+      `;
+      const sb = document.getElementById('syncBtn');
+      if (sb && !syncing) sb.onclick = () => (state.tab === 0 ? loadScheduleForDate(state.selectedDate) : refreshMarks());
+    }
+
+    const content = document.getElementById('content');
+    if (state.tab === 0) content.innerHTML = renderScheduleTab();
+    else if (state.tab === 1) content.innerHTML = renderMarksTab();
+    else content.innerHTML = renderProfileTab();
+
+    bindEvents();
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('[data-open-login]').forEach((el) => el.onclick = openLoginSheet);
+
+    if (state.tab === 0) {
+      const pw = document.getElementById('prevWeek');
+      const nw = document.getElementById('nextWeek');
+      const jt = document.getElementById('jumpToday');
+      if (pw) pw.onclick = () => shiftWeek(-1);
+      if (nw) nw.onclick = () => shiftWeek(1);
+      if (jt && !isSelectedToday()) jt.onclick = () => selectDate(initialSchoolDate());
+      document.querySelectorAll('[data-day]').forEach((el) => {
+        el.onclick = () => {
+          const [y, m, d] = el.dataset.day.split('-').map(Number);
+          selectDate(new Date(y, m - 1, d));
+        };
+      });
+      attachSwipe(document.getElementById('daysRow'), () => shiftWeek(1), () => shiftWeek(-1));
+      attachSwipe(document.getElementById('lessonsSwipeZone'), () => shiftDay(1), () => shiftDay(-1));
+    }
+
+    if (state.tab === 1) {
+      document.querySelectorAll('[data-period]').forEach((el) => {
+        el.onclick = () => { state.selectedPeriod = el.dataset.period; render(); };
+      });
+      document.querySelectorAll('[data-mm]').forEach((el) => {
+        el.onclick = () => { state.marksMode = Number(el.dataset.mm); render(); };
+      });
+      const sortBtn = document.getElementById('sortBtn');
+      if (sortBtn) sortBtn.onclick = () => { state.sortMode = (state.sortMode + 1) % 3; render(); };
+
+      const activeSubjects = getVisibleSubjects();
+
+      document.querySelectorAll('[data-subj]').forEach((el) => {
+        el.onclick = () => openSubjectSheet(activeSubjects[Number(el.dataset.subj)]);
+      });
+      document.querySelectorAll('[data-sm]').forEach((el) => {
+        el.onclick = (e) => {
+          e.stopPropagation();
+          const [si, mi] = el.dataset.sm.split(':').map(Number);
+          showMarkDetail(marksForPeriod(activeSubjects[si], state.selectedPeriod)[mi]);
+        };
+      });
+      const allMarks = state.subjects.flatMap((s) => marksForPeriod(s, state.selectedPeriod))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      document.querySelectorAll('[data-rmark]').forEach((el) => {
+        el.onclick = () => showMarkDetail(allMarks[Number(el.dataset.rmark)]);
+      });
+    }
+
+    if (state.tab === 2) {
+      const lb = document.getElementById('logoutBtn');
+      if (lb) lb.onclick = logout;
+      document.querySelectorAll('[data-acc]').forEach((el) => {
+        el.onclick = () => { applyAccent(Number(el.dataset.acc)); render(); };
+      });
+      document.querySelectorAll('[data-th]').forEach((el) => {
+        el.onclick = () => {
+          state.targetFive = Number(el.dataset.th);
+          localStorage.setItem('target_five', String(state.targetFive));
+          render();
+        };
+      });
+      const ca = document.getElementById('copyAuthor');
+      if (ca) ca.onclick = () => {
+        navigator.clipboard?.writeText('@krevlo');
+        showToast('Telegram @krevlo скопирован');
+      };
+    }
+  }
+
+  function attachSwipe(el, onLeft, onRight) {
+    if (!el) return;
+    let sx = 0, sy = 0;
+    el.addEventListener('touchstart', (e) => {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) onLeft();
+        else onRight();
+      }
+    }, { passive: true });
+  }
+
+  document.querySelectorAll('.dock-item').forEach((el) => {
+    el.onclick = () => {
+      const next = Number(el.dataset.tab);
+      if (state.tab === next) return;
+      state.tab = next;
+      render();
+      if (next === 0 && state.token && !state.scheduleCache[isoDate(state.selectedDate)]) {
+        loadScheduleForDate(state.selectedDate);
+      }
+    };
+  });
+
+  // Старт
+  generateAppleTouchIcon();
+  applyAccent(state.accentIndex);
+  try {
+    const cachedMarks = localStorage.getItem('cached_marks_json');
+    if (cachedMarks) {
+      state.subjects = parseSubjects(cachedMarks);
+      syncSelectedPeriod();
+    }
+    const dayIso = isoDate(state.selectedDate);
+    const cachedDay = localStorage.getItem('schedule_' + dayIso);
+    if (cachedDay) state.scheduleCache[dayIso] = JSON.parse(cachedDay);
+  } catch (_) {}
+
+  checkUrlHash();
+  render();
+  if (state.token && state.studentId) {
+    refreshMarks();
+    loadScheduleForDate(state.selectedDate);
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
